@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2020-2026 Allwinner Technology Co., Ltd.
+ */
+
+/*
+ * Allwinner SoCs display driver.
+ */
+
+#include "de_dither_platform.h"
+
+struct de_version_dither {
+	unsigned int version;
+	unsigned int dither_cnt;
+	struct de_dither_dsc *dithers;
+};
+
+static enum dither_out_fmt no_888[] = {
+	FMT444,
+	FMT565,
+	FMT666,
+};
+
+static enum dither_mode no_random[] = {
+	QUANTIZATION,
+	FLOYD_STEINBERG,
+	ORDER,
+	SIERRA_LITE,
+	BURKE,
+};
+
+static struct de_dither_dsc de210_dithers[] = {
+	{
+		.id = 0,
+		.support_fmts = no_888,
+		.fmt_cnt = ARRAY_SIZE(no_888),
+		.support_modes = no_random,
+		.mode_cnt = ARRAY_SIZE(no_random),
+		.support_3d_fifo = false,
+	},
+};
+
+static struct de_version_dither de210 = {
+	.version = 0x210,
+	.dither_cnt = ARRAY_SIZE(de210_dithers),
+	.dithers = de210_dithers,
+};
+
+static struct de_version_dither *de_version[] = {
+	&de210,
+};
+
+const struct de_dither_dsc *get_dither_dsc(struct module_create_info *info)
+{
+	int i, j;
+	for (i = 0; i < ARRAY_SIZE(de_version); i++) {
+		if (de_version[i]->version == info->de_version) {
+			for (j = 0; j < de_version[i]->dither_cnt; j++) {
+				if (de_version[i]->dithers[j].id == info->id)
+					return &de_version[i]->dithers[j];
+			}
+		}
+	}
+	return NULL;
+}
+

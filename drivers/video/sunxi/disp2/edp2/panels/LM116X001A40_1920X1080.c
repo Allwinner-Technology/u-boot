@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (C) 2022-2026 Allwinner Technology Co., Ltd.
+ */
+
+/*
+ * LM116X001A40_1920X1080.c
+ * LM116X001A40 edp panel driver
+ */
+#include "LM116X001A40_1920X1080.h"
+
+static void edp_power_on(u32 sel);
+static void edp_power_off(u32 sel);
+static void edp_bl_open(u32 sel);
+static void edp_bl_close(u32 sel);
+
+static void edp_panel_init(u32 sel);
+static void edp_panel_exit(u32 sel);
+
+#define panel_reset(sel, val) sunxi_edp_gpio_set_value(sel, 0, val)
+
+static s32 edp_open_flow(u32 sel)
+{
+	EDP_OPEN_FUNC(sel, edp_power_on, 0);
+	EDP_OPEN_FUNC(sel, edp_panel_init, 10);
+	EDP_OPEN_FUNC(sel, edp_bl_open, 0);
+	return 0;
+}
+
+static s32 edp_close_flow(u32 sel)
+{
+	EDP_CLOSE_FUNC(sel, edp_bl_close, 0);
+	EDP_CLOSE_FUNC(sel, edp_panel_exit, 10);
+	//EDP_CLOSE_FUNC(sel, sunxi_edp_tcon_disable, 0);
+	EDP_CLOSE_FUNC(sel, edp_power_off, 0);
+
+	return 0;
+}
+
+static void edp_power_on(u32 sel)
+{
+	sunxi_edp_power_enable(sel, 0);
+	sunxi_edp_delay_ms(40);
+}
+
+static void edp_power_off(u32 sel)
+{
+	panel_reset(sel, 0);
+	sunxi_edp_delay_ms(1);
+	sunxi_edp_power_disable(sel, 0);
+}
+
+static void edp_bl_open(u32 sel)
+{
+}
+
+static void edp_bl_close(u32 sel)
+{
+	sunxi_edp_backlight_disable(sel);
+	sunxi_edp_pwm_disable(sel);
+}
+
+static void edp_panel_init(u32 sel)
+{
+	sunxi_edp_delay_ms(10);
+}
+
+static void edp_panel_exit(u32 sel)
+{
+	sunxi_edp_delay_ms(10);
+}
+
+struct __edp_panel LM116X001A40_1920X1080_panel = {
+	/* panel driver name, must mach the name of
+	 * edp_drv_name in sys_config.fex
+	 */
+	.name = "LM116X001A40_1920X1080",
+	.func = {
+			.cfg_open_flow = edp_open_flow,
+			.cfg_close_flow = edp_close_flow,
+	},
+};
